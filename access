@@ -1,0 +1,242 @@
+
+import json
+import os
+from datetime import datetime
+
+FILE_NAME = "students.json"
+
+
+class StudentManagementSystem:
+
+    def __init__(self):
+        self.students = self.load_data()
+
+    def load_data(self):
+        if os.path.exists(FILE_NAME):
+            try:
+                with open(FILE_NAME, "r") as file:
+                    return json.load(file)
+            except (json.JSONDecodeError, OSError):
+                return {}
+        return {}
+
+    def save_data(self):
+        with open(FILE_NAME, "w") as file:
+            json.dump(self.students, file, indent=4)
+
+    def add_student(self):
+        print("\n--- REGISTER NEW STUDENT ---")
+
+        student_id = input("Student ID: ")
+
+        if student_id in self.students:
+            print("This student ID already exists!")
+            return
+
+        name = input("Full name: ")
+        age = input("Age: ")
+        email = input("Email: ")
+        course = input("Course: ")
+
+        self.students[student_id] = {
+            "name": name,
+            "age": age,
+            "email": email,
+            "course": course,
+            "grades": [],
+            "created_at": datetime.now().strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+        }
+
+        self.save_data()
+        print("Student registered successfully!")
+
+    def display_students(self):
+        print("\n--- ALL STUDENTS ---")
+
+        if not self.students:
+            print("No students registered.")
+            return
+
+        for student_id, student in self.students.items():
+            print(f"\nID: {student_id}")
+            print(f"Name: {student['name']}")
+            print(f"Age: {student['age']}")
+            print(f"Email: {student['email']}")
+            print(f"Course: {student['course']}")
+
+            if student["grades"]:
+                average = sum(student["grades"]) / len(
+                    student["grades"]
+                )
+                print(f"Average grade: {average:.2f}")
+            else:
+                print("Average grade: No grades yet")
+
+    def search_student(self):
+        print("\n--- SEARCH STUDENT ---")
+
+        keyword = input("Enter student ID or name: ").lower()
+
+        found = False
+
+        for student_id, student in self.students.items():
+            if (
+                keyword == student_id.lower()
+                or keyword in student["name"].lower()
+            ):
+                print(f"\nID: {student_id}")
+                print(f"Name: {student['name']}")
+                print(f"Course: {student['course']}")
+                print(f"Email: {student['email']}")
+                found = True
+
+        if not found:
+            print("No matching student found.")
+
+    def add_grade(self):
+        print("\n--- ADD STUDENT GRADE ---")
+
+        student_id = input("Enter student ID: ")
+
+        if student_id not in self.students:
+            print("Student not found!")
+            return
+
+        try:
+            grade = float(input("Enter grade (0-20): "))
+
+            if not 0 <= grade <= 20:
+                print("Grade must be between 0 and 20.")
+                return
+
+            self.students[student_id]["grades"].append(grade)
+            self.save_data()
+
+            print("Grade added successfully!")
+
+        except ValueError:
+            print("Please enter a valid number.")
+
+    def calculate_average(self):
+        print("\n--- STUDENT AVERAGES ---")
+
+        for student_id, student in self.students.items():
+
+            grades = student["grades"]
+
+            if grades:
+                average = sum(grades) / len(grades)
+
+                status = (
+                    "PASSED" if average >= 10 else "FAILED"
+                )
+
+                print(
+                    f"{student['name']}: "
+                    f"{average:.2f}/20 - {status}"
+                )
+            else:
+                print(f"{student['name']}: No grades available")
+
+    def delete_student(self):
+        print("\n--- DELETE STUDENT ---")
+
+        student_id = input("Enter student ID: ")
+
+        if student_id in self.students:
+            confirmation = input(
+                "Are you sure? (yes/no): "
+            ).lower()
+
+            if confirmation == "yes":
+                del self.students[student_id]
+                self.save_data()
+                print("Student deleted successfully!")
+            else:
+                print("Deletion cancelled.")
+        else:
+            print("Student not found!")
+
+    def statistics(self):
+        print("\n--- SYSTEM STATISTICS ---")
+
+        total = len(self.students)
+
+        print(f"Total students: {total}")
+
+        if total == 0:
+            return
+
+        all_grades = []
+
+        for student in self.students.values():
+            all_grades.extend(student["grades"])
+
+        print(
+            f"Students with grades: "
+            f"{sum(bool(s['grades']) for s in self.students.values())}"
+        )
+
+        if all_grades:
+            print(f"Highest grade: {max(all_grades):.2f}")
+            print(f"Lowest grade: {min(all_grades):.2f}")
+            print(
+                f"Overall average: "
+                f"{sum(all_grades) / len(all_grades):.2f}"
+            )
+
+    def menu(self):
+
+        while True:
+
+            print("\n" + "=" * 45)
+            print("       STUDENT MANAGEMENT SYSTEM")
+            print("=" * 45)
+
+            print("1. Register new student")
+            print("2. Display all students")
+            print("3. Search for a student")
+            print("4. Add student grade")
+            print("5. Calculate averages")
+            print("6. Delete student")
+            print("7. View statistics")
+            print("8. Exit")
+
+            print("=" * 45)
+
+            choice = input("Choose an option: ")
+
+            if choice == "1":
+                self.add_student()
+
+            elif choice == "2":
+                self.display_students()
+
+            elif choice == "3":
+                self.search_student()
+
+            elif choice == "4":
+                self.add_grade()
+
+            elif choice == "5":
+                self.calculate_average()
+
+            elif choice == "6":
+                self.delete_student()
+
+            elif choice == "7":
+                self.statistics()
+
+            elif choice == "8":
+                print("Thank you for using the system!")
+                break
+
+            else:
+                print("Invalid choice. Try again.")
+
+
+if __name__ == "__main__":
+    app = StudentManagementSystem()
+    app.menu()
