@@ -1,40 +1,418 @@
 
-# Restaurant Management System
+import json
+import os
+from datetime import datetime
 
-A Python-based restaurant management application.
+DATA_FILE = "restaurant_data.json"
 
-## Features
 
-- Digital restaurant menu
-- Customer order management
-- Automatic bill generation
-- Order status tracking
-- Order cancellation
-- Inventory management
-- Stock restoration
-- Sales statistics
-- JSON data persistence
+class RestaurantManagement:
 
-## Technologies
+    def __init__(self):
+        self.menu = {
+            1: {"name": "Cheeseburger", "price": 65, "stock": 30},
+            2: {"name": "Pizza Margherita", "price": 80, "stock": 25},
+            3: {"name": "Chicken Burger", "price": 70, "stock": 20},
+            4: {"name": "Caesar Salad", "price": 55, "stock": 15},
+            5: {"name": "Pasta Alfredo", "price": 75, "stock": 20},
+            6: {"name": "French Fries", "price": 25, "stock": 40},
+            7: {"name": "Chocolate Cake", "price": 35, "stock": 12},
+            8: {"name": "Fresh Orange Juice", "price": 20, "stock": 30},
+            9: {"name": "Water", "price": 10, "stock": 50}
+        }
 
-- Python 3
-- Object-Oriented Programming
-- JSON
-- File Handling
+        self.orders = []
+        self.load_data()
 
-## Installation
+    # -------------------------------
+    # DATA MANAGEMENT
+    # -------------------------------
 
-1. Install Python 3.
-2. Clone or download this repository.
-3. Open the project folder.
-4. Run:
+    def load_data(self):
+        if os.path.exists(DATA_FILE):
+            try:
+                with open(DATA_FILE, "r") as file:
+                    data = json.load(file)
+                    self.orders = data.get("orders", [])
+                    for key, item in data.get("menu", {}).items():
+                        if int(key) in self.menu:
+                            self.menu[int(key)]["stock"] = item["stock"]
+            except (json.JSONDecodeError, OSError, KeyError):
+                print("Could not load saved data.")
 
-python restaurant_management.py
+    def save_data(self):
+        data = {
+            "orders": self.orders,
+            "menu": {
+                str(key): {"stock": item["stock"]}
+                for key, item in self.menu.items()
+            }
+        }
 
-## Currency
+        with open(DATA_FILE, "w") as file:
+            json.dump(data, file, indent=4)
 
-All prices are displayed in Moroccan Dirhams (MAD).
+    # -------------------------------
+    # DISPLAY MENU
+    # -------------------------------
 
-## Author
+    def display_menu(self):
+        print("\n========== RESTAURANT MENU ==========")
 
-Abderrahman Taqi
+        for item_id, item in self.menu.items():
+            print(
+                f"{item_id}. {item['name']:<22}"
+                f"{item['price']} MAD"
+                f" | Stock: {item['stock']}"
+            )
+
+        print("=====================================")
+
+    # -------------------------------
+    # CREATE ORDER
+    # -------------------------------
+
+    def create_order(self):
+        print("\n========== NEW ORDER ==========")
+
+        customer = input("Customer name: ")
+        table = input("Table number: ")
+
+        cart = []
+        total = 0
+
+        while True:
+            self.display_menu()
+
+            choice = input(
+                "\nEnter product number (or 'done'): "
+            ).lower()
+
+            if choice == "done":
+                break
+
+            if not choice.isdigit():
+                print("Invalid product number.")
+                continue
+
+            product_id = int(choice)
+
+            if product_id not in self.menu:
+                print("Product not found.")
+                continue
+
+            product = self.menu[product_id]
+
+            if product["stock"] <= 0:
+                print("This product is out of stock.")
+                continue
+
+            try:
+                quantity = int(input("Quantity: "))
+
+                if quantity <= 0:
+                    print("Quantity must be positive.")
+                    continue
+
+                if quantity > product["stock"]:
+                    print("Not enough stock available.")
+                    continue
+
+            except ValueError:
+                print("Please enter a valid quantity.")
+                continue
+
+            subtotal = product["price"] * quantity
+
+            cart.append({
+                "product": product["name"],
+                "quantity": quantity,
+                "price": product["price"],
+                "subtotal": subtotal
+            })
+
+            total += subtotal
+            product["stock"] -= quantity
+
+            print(f"Added {product['name']} successfully.")
+
+        if not cart:
+            print("Order cancelled: no products selected.")
+            return
+
+        order = {
+            "order_id": len(self.orders) + 1,
+            "customer": customer,
+            "table": table,
+            "items": cart,
+            "total": total,
+            "date": datetime.now().strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+            "status": "Pending"
+        }
+
+        self.orders.append(order)
+        self.save_data()
+
+        print("\nOrder created successfully!")
+        self.print_receipt(order)
+
+    # -------------------------------
+    # PRINT RECEIPT
+    # -------------------------------
+
+    def print_receipt(self, order):
+        print("\n" + "=" * 42)
+        print("           RESTAURANT RECEIPT")
+        print("=" * 42)
+
+        print(f"Order ID: {order['order_id']}")
+        print(f"Customer: {order['customer']}")
+        print(f"Table: {order['table']}")
+        print(f"Date: {order['date']}")
+
+        print("-" * 42)
+
+        for item in order["items"]:
+            print(
+                f"{item['product']:<20} "
+                f"x{item['quantity']} "
+                f"{item['subtotal']} MAD"
+            )
+
+        print("-" * 42)
+        print(f"TOTAL: {order['total']} MAD")
+        print("=" * 42)
+
+    # -------------------------------
+    # DISPLAY ORDERS
+    # -------------------------------
+
+    def display_orders(self):
+        print("\n========== ALL ORDERS ==========")
+
+        if not self.orders:
+            print("No orders available.")
+            return
+
+        for order in self.orders:
+            print(
+                f"\nOrder #{order['order_id']} | "
+                f"{order['customer']} | "
+                f"{order['total']} MAD | "
+                f"{order['status']}"
+            )
+
+    # -------------------------------
+    # UPDATE ORDER STATUS
+    # -------------------------------
+
+    def update_order_status(self):
+        try:
+            order_id = int(input("Enter order ID: "))
+        except ValueError:
+            print("Invalid order ID.")
+            return
+
+        for order in self.orders:
+            if order["order_id"] == order_id:
+                print("1. Pending")
+                print("2. Preparing")
+                print("3. Ready")
+                print("4. Completed")
+
+                choice = input("Choose new status: ")
+
+                statuses = {
+                    "1": "Pending",
+                    "2": "Preparing",
+                    "3": "Ready",
+                    "4": "Completed"
+                }
+
+                if choice in statuses:
+                    order["status"] = statuses[choice]
+                    self.save_data()
+                    print("Order status updated!")
+                else:
+                    print("Invalid status.")
+
+                return
+
+        print("Order not found.")
+
+    # -------------------------------
+    # CANCEL ORDER
+    # -------------------------------
+
+    def cancel_order(self):
+        try:
+            order_id = int(input("Enter order ID: "))
+        except ValueError:
+            print("Invalid order ID.")
+            return
+
+        for order in self.orders:
+            if order["order_id"] == order_id:
+                if order["status"] == "Completed":
+                    print("Completed orders cannot be cancelled.")
+                    return
+
+                for item in order["items"]:
+                    for product in self.menu.values():
+                        if product["name"] == item["product"]:
+                            product["stock"] += item["quantity"]
+
+                self.orders.remove(order)
+                self.save_data()
+
+                print("Order cancelled and stock restored!")
+                return
+
+        print("Order not found.")
+
+    # -------------------------------
+    # INVENTORY MANAGEMENT
+    # -------------------------------
+
+    def inventory(self):
+        print("\n========== INVENTORY ==========")
+
+        for item_id, item in self.menu.items():
+            print(
+                f"{item['name']:<22} "
+                f"Stock: {item['stock']}"
+            )
+
+    def restock_product(self):
+        self.display_menu()
+
+        try:
+            product_id = int(input("Product ID: "))
+            quantity = int(input("Quantity to add: "))
+
+            if product_id not in self.menu:
+                print("Product not found.")
+                return
+
+            if quantity <= 0:
+                print("Quantity must be positive.")
+                return
+
+            self.menu[product_id]["stock"] += quantity
+            self.save_data()
+
+            print("Inventory updated successfully!")
+
+        except ValueError:
+            print("Invalid input.")
+
+    # -------------------------------
+    # SALES STATISTICS
+    # -------------------------------
+
+    def statistics(self):
+        print("\n========== SALES STATISTICS ==========")
+
+        completed = [
+            order for order in self.orders
+            if order["status"] == "Completed"
+        ]
+
+        revenue = sum(
+            order["total"] for order in completed
+        )
+
+        total_orders = len(self.orders)
+
+        print(f"Total orders: {total_orders}")
+        print(f"Completed orders: {len(completed)}")
+        print(f"Total revenue: {revenue} MAD")
+
+        if completed:
+            average = revenue / len(completed)
+            print(f"Average completed order: {average:.2f} MAD")
+
+        sold_products = {}
+
+        for order in completed:
+            for item in order["items"]:
+                name = item["product"]
+                sold_products[name] = (
+                    sold_products.get(name, 0)
+                    + item["quantity"]
+                )
+
+        if sold_products:
+            popular = max(
+                sold_products,
+                key=sold_products.get
+            )
+
+            print(
+                f"Most popular product: {popular} "
+                f"({sold_products[popular]} sold)"
+            )
+
+    # -------------------------------
+    # MAIN MENU
+    # -------------------------------
+
+    def run(self):
+
+        while True:
+            print("\n")
+            print("*" * 45)
+            print("       RESTAURANT MANAGEMENT SYSTEM")
+            print("*" * 45)
+
+            print("1. Display restaurant menu")
+            print("2. Create new order")
+            print("3. Display all orders")
+            print("4. Update order status")
+            print("5. Cancel order")
+            print("6. View inventory")
+            print("7. Restock products")
+            print("8. View sales statistics")
+            print("9. Exit")
+
+            print("*" * 45)
+
+            choice = input("Select an option: ")
+
+            if choice == "1":
+                self.display_menu()
+
+            elif choice == "2":
+                self.create_order()
+
+            elif choice == "3":
+                self.display_orders()
+
+            elif choice == "4":
+                self.update_order_status()
+
+            elif choice == "5":
+                self.cancel_order()
+
+            elif choice == "6":
+                self.inventory()
+
+            elif choice == "7":
+                self.restock_product()
+
+            elif choice == "8":
+                self.statistics()
+
+            elif choice == "9":
+                print("Thank you for using our system!")
+                break
+
+            else:
+                print("Invalid option. Please try again.")
+
+
+if __name__ == "__main__":
+    restaurant = RestaurantManagement()
+    restaurant.run()
