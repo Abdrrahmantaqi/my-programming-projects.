@@ -1,1 +1,40 @@
 
+# Restaurant Management System
+
+A Python-based restaurant management application.
+
+## Features
+
+- Digital restaurant menu
+- Customer order management
+- Automatic bill generation
+- Order status tracking
+- Order cancellation
+- Inventory management
+- Stock restoration
+- Sales statistics
+- JSON data persistence
+
+## Technologies
+
+- Python 3
+- Object-Oriented Programming
+- JSON
+- File Handling
+
+## Installation
+
+1. Install Python 3.
+2. Clone or download this repository.
+3. Open the project folder.
+4. Run:
+
+python restaurant_management.py
+
+## Currency
+
+All prices are displayed in Moroccan Dirhams (MAD).
+
+## Author
+
+Abderrahman Taqi
